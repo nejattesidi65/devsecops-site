@@ -1,0 +1,15 @@
+# Seuls app/ et nginx/ doivent entrer dans l'image
+.git
+.github
+.env
+.env.*
+*.pem
+*.key
+monitoring/
+docker-compose.yml
+sonar-project.properties
+README.md
+.gitignore
+.dockerignore
+.hadolint.yaml
+.gitleaks.toml

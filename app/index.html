@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CyberNova — Sécurité, cloud et DevSecOps pour les entreprises.">
+    <title>CyberNova | Sécurité & DevSecOps</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+    <!-- ===== En-tête + navigation ===== -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#accueil" class="logo" aria-label="CyberNova, accueil">
+                <img src="img/favicon.svg" alt="" width="32" height="32">
+                <span>Cyber<strong>Nova</strong></span>
+            </a>
+
+            <button class="nav-toggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu">
+                <span></span><span></span><span></span>
+            </button>
+
+            <nav id="menu" class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="#accueil" class="active">Accueil</a></li>
+                    <li><a href="#services">Services</a></li>
+                    <li><a href="#pipeline">Pipeline</a></li>
+                    <li><a href="#apropos">À propos</a></li>
+                    <li><a href="#contact" class="btn btn-small">Contact</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- ===== Hero ===== -->
+        <section id="accueil" class="hero">
+            <div class="container hero-inner">
+                <div class="hero-text">
+                    <p class="eyebrow">Sécurité intégrée dès le premier commit</p>
+                    <h1>Des applications livrées <span class="accent">vite</span> et <span class="accent">en sécurité</span>.</h1>
+                    <p class="lead">
+                        CyberNova accompagne les équipes dans la mise en place de chaînes
+                        DevSecOps : intégration continue, analyse de code, scan des images
+                        et supervision en temps réel.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="#services" class="btn">Découvrir nos services</a>
+                        <a href="#contact" class="btn btn-outline">Nous contacter</a>
+                    </div>
+                </div>
+
+                <div class="hero-card" aria-hidden="true">
+                    <div class="terminal">
+                        <div class="terminal-bar"><i></i><i></i><i></i><span>ci.yml</span></div>
+                        <pre><code><span class="ok">✔</span> gitleaks     0 secret détecté
+<span class="ok">✔</span> hadolint     Dockerfile conforme
+<span class="ok">✔</span> sonarcloud   Quality Gate : OK
+<span class="ok">✔</span> trivy        0 CRITICAL / 0 HIGH
+<span class="ok">✔</span> smoke-test   HTTP 200
+<span class="info">➜</span> push         ghcr.io/…/site:latest</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Chiffres clés ===== -->
+        <section class="stats" aria-label="Chiffres clés">
+            <div class="container stats-grid">
+                <div class="stat"><strong>6</strong><span>étapes de contrôle</span></div>
+                <div class="stat"><strong>0</strong><span>conteneur root</span></div>
+                <div class="stat"><strong>24/7</strong><span>supervision</span></div>
+                <div class="stat"><strong>100%</strong><span>automatisé</span></div>
+            </div>
+        </section>
+
+        <!-- ===== Services ===== -->
+        <section id="services" class="section">
+            <div class="container">
+                <header class="section-head">
+                    <p class="eyebrow">Ce que nous faisons</p>
+                    <h2>Nos services</h2>
+                    <p>Une offre complète pour sécuriser tout le cycle de vie de vos applications.</p>
+                </header>
+
+                <div class="cards">
+                    <article class="card">
+                        <div class="card-icon">🔐</div>
+                        <h3>Audit de sécurité</h3>
+                        <p>Analyse des vulnérabilités de vos applications, de vos serveurs et de votre réseau.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon">⚙️</div>
+                        <h3>CI/CD sécurisée</h3>
+                        <p>Pipelines GitHub Actions avec détection de secrets, SAST et scan des dépendances.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon">🐳</div>
+                        <h3>Conteneurs durcis</h3>
+                        <p>Images Docker minimales, utilisateur non-root, système de fichiers en lecture seule.</p>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon">📊</div>
+                        <h3>Supervision</h3>
+                        <p>Métriques collectées par Prometheus et tableaux de bord Grafana en temps réel.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Pipeline ===== -->
+        <section id="pipeline" class="section section-alt">
+            <div class="container">
+                <header class="section-head">
+                    <p class="eyebrow">Comment ça marche</p>
+                    <h2>Notre pipeline DevSecOps</h2>
+                    <p>Chaque modification du code passe automatiquement par ces étapes.</p>
+                </header>
+
+                <ol class="steps">
+                    <li><span class="step-num">1</span><h3>Secrets</h3><p>Gitleaks vérifie qu'aucun mot de passe ni aucune clé n'est poussé.</p></li>
+                    <li><span class="step-num">2</span><h3>Lint</h3><p>Hadolint contrôle les bonnes pratiques du Dockerfile.</p></li>
+                    <li><span class="step-num">3</span><h3>Qualité</h3><p>SonarCloud analyse le code et applique la Quality Gate.</p></li>
+                    <li><span class="step-num">4</span><h3>Build & scan</h3><p>L'image est construite puis scannée par Trivy.</p></li>
+                    <li><span class="step-num">5</span><h3>Tests</h3><p>Le conteneur est démarré et testé (HTTP, en-têtes de sécurité).</p></li>
+                    <li><span class="step-num">6</span><h3>Livraison</h3><p>L'image validée est publiée sur GitHub Container Registry.</p></li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- ===== À propos ===== -->
+        <section id="apropos" class="section">
+            <div class="container about">
+                <div>
+                    <p class="eyebrow">Qui sommes-nous</p>
+                    <h2>À propos</h2>
+                    <p>
+                        Ce site a été réalisé dans le cadre d'un projet DevSecOps. Il sert de
+                        démonstration : une page statique simple, mais livrée avec toutes les
+                        bonnes pratiques de sécurité d'une application en production.
+                    </p>
+                    <ul class="checklist">
+                        <li>Serveur nginx non privilégié (port 8080)</li>
+                        <li>En-têtes HTTP de sécurité (CSP, HSTS-ready, X-Frame-Options…)</li>
+                        <li>Aucun script inline, compatible avec une CSP stricte</li>
+                        <li>Contrôles automatiques à chaque push</li>
+                    </ul>
+                </div>
+                <div class="about-box">
+                    <h3>Technologies</h3>
+                    <div class="tags">
+                        <span>HTML5</span><span>CSS3</span><span>JavaScript</span>
+                        <span>nginx</span><span>Docker</span><span>GitHub Actions</span>
+                        <span>Gitleaks</span><span>Hadolint</span><span>Trivy</span>
+                        <span>SonarCloud</span><span>Prometheus</span><span>Grafana</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Contact ===== -->
+        <section id="contact" class="section section-alt">
+            <div class="container contact">
+                <header class="section-head">
+                    <p class="eyebrow">Parlons de votre projet</p>
+                    <h2>Contact</h2>
+                </header>
+
+                <form id="contact-form" class="contact-form" novalidate>
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="nom">Nom</label>
+                            <input id="nom" name="nom" type="text" autocomplete="name" required maxlength="80">
+                        </div>
+                        <div class="field">
+                            <label for="email">E-mail</label>
+                            <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="sujet">Sujet</label>
+                        <select id="sujet" name="sujet">
+                            <option>Audit de sécurité</option>
+                            <option>CI/CD sécurisée</option>
+                            <option>Conteneurs</option>
+                            <option>Supervision</option>
+                            <option>Autre</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="message">Message</label>
+                        <textarea id="message" name="message" rows="5" required maxlength="1000"></textarea>
+                    </div>
+                    <button type="submit" class="btn">Envoyer</button>
+                    <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===== Pied de page ===== -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p>© <span id="year">2026</span> CyberNova — Projet DevSecOps</p>
+            <ul>
+                <li><a href="#accueil">Accueil</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <script src="js/main.js" defer></script>
+</body>
+</html>

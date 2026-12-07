@@ -1,0 +1,27 @@
+# ---- Secrets (ne jamais committer) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+id_rsa*
+secrets/
+
+# ---- Rapports générés par la CI ----
+*.sarif
+trivy-*.json
+gitleaks-report.*
+.scannerwork/
+
+# ---- Dépendances / builds ----
+node_modules/
+dist/
+
+# ---- IDE / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

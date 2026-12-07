@@ -1,0 +1,200 @@
+name: DevSecOps CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Permissions minimales par défaut (principe du moindre privilège)
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_LOCAL: cybernova-site:ci
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1. Détection de secrets dans tout l'historique Git
+  # ------------------------------------------------------------------
+  secrets-scan:
+    name: Gitleaks (secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  # ------------------------------------------------------------------
+  # 2. Lint du Dockerfile
+  # ------------------------------------------------------------------
+  dockerfile-lint:
+    name: Hadolint (Dockerfile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          config: .hadolint.yaml
+
+  # ------------------------------------------------------------------
+  # 3. Analyse statique du code (SAST) avec SonarCloud
+  #    Ignoré automatiquement si le secret SONAR_TOKEN n'existe pas.
+  # ------------------------------------------------------------------
+  sonarcloud:
+    name: SonarCloud (SAST)
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan SonarCloud
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+      - name: SONAR_TOKEN absent
+        if: env.SONAR_TOKEN == ''
+        run: echo "::warning::Secret SONAR_TOKEN non défini, analyse SonarCloud ignorée."
+
+  # ------------------------------------------------------------------
+  # 4. Build, scan Trivy, tests et publication de l'image
+  # ------------------------------------------------------------------
+  build-scan-deploy:
+    name: Build + Trivy + Tests + Push
+    runs-on: ubuntu-latest
+    needs: [secrets-scan, dockerfile-lint, sonarcloud]
+    permissions:
+      contents: read
+      packages: write          # push vers GitHub Container Registry
+      security-events: write   # envoi des rapports SARIF dans l'onglet Security
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build de l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE_LOCAL }}
+
+      # --- Scan de la configuration (Dockerfile, docker-compose) ---
+      # Conseil : figer les actions tierces sur un SHA de commit plutôt qu'un tag.
+      - name: Trivy - scan de configuration (IaC)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+      # --- Rapport SARIF complet (n'arrête pas le pipeline) ---
+      - name: Trivy - rapport SARIF de l'image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE_LOCAL }}
+          format: sarif
+          output: trivy-image.sarif
+          severity: CRITICAL,HIGH,MEDIUM
+          exit-code: "0"
+
+      - name: Envoi du rapport dans GitHub Security
+        if: always()
+        continue-on-error: true   # nécessite GitHub Advanced Security sur un dépôt privé
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-image.sarif
+
+      # --- Quality gate sécurité : bloque si CRITICAL/HIGH corrigeable ---
+      - name: Trivy - quality gate de l'image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE_LOCAL }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # --- Tests de fumée sur le conteneur durci ---
+      - name: Démarrage du conteneur (lecture seule, non-root)
+        run: |
+          docker run -d --name site -p 8080:8080 \
+            --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            "${IMAGE_LOCAL}"
+          for i in $(seq 1 20); do
+            curl -fsS http://localhost:8080/healthz && break
+            sleep 1
+          done
+
+      - name: Tests HTTP et en-têtes de sécurité
+        run: |
+          set -e
+          echo "-> Page d'accueil"
+          curl -fsS http://localhost:8080/ | grep -q "CyberNova"
+
+          echo "-> En-têtes de sécurité"
+          headers=$(curl -sI http://localhost:8080/)
+          echo "$headers"
+          for h in "Content-Security-Policy" "X-Frame-Options" "X-Content-Type-Options" "Referrer-Policy"; do
+            echo "$headers" | grep -qi "^$h:" || { echo "En-tête manquant : $h"; exit 1; }
+          done
+          echo "$headers" | grep -qi "^Server: nginx/" && { echo "La version de nginx est exposée"; exit 1; } || true
+
+          echo "-> Méthode POST refusée (405)"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/)" = "405"
+
+          echo "-> Fichier caché inaccessible (404)"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/.env)" = "404"
+
+          echo "-> Le conteneur ne tourne pas en root"
+          test "$(docker exec site id -u)" != "0"
+
+          echo "Tous les tests sont passés."
+
+      - name: Logs du conteneur
+        if: always()
+        run: docker logs site || true
+
+      # --- Publication (uniquement sur la branche main) ---
+      - name: Métadonnées de l'image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest
+
+      - name: Connexion à GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push de l'image validée
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
