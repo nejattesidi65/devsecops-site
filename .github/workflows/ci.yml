@@ -96,7 +96,7 @@ jobs:
       # --- Scan de la configuration (Dockerfile, docker-compose) ---
       # Conseil : figer les actions tierces sur un SHA de commit plutôt qu'un tag.
       - name: Trivy - scan de configuration (IaC)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: .
@@ -105,7 +105,7 @@ jobs:
 
       # --- Rapport SARIF complet (n'arrête pas le pipeline) ---
       - name: Trivy - rapport SARIF de l'image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGE_LOCAL }}
           format: sarif
@@ -122,7 +122,7 @@ jobs:
 
       # --- Quality gate sécurité : bloque si CRITICAL/HIGH corrigeable ---
       - name: Trivy - quality gate de l'image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGE_LOCAL }}
           format: table
