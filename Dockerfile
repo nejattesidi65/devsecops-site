@@ -1,16 +1,19 @@
-# Image nginx non privilégiée (utilisateur nginx, UID 101)
-FROM nginxinc/nginx-unprivileged:stable-alpine
+# Image officielle nginx (reconstruite avec les correctifs nginx 1.30.7 de novembre 2026)
+# exécutée en utilisateur non privilégié (nginx, UID 101)
+FROM nginx:stable-alpine
 
 LABEL org.opencontainers.image.title="cybernova-site" \
       org.opencontainers.image.description="Site statique livré via une chaîne DevSecOps" \
       org.opencontainers.image.licenses="MIT"
 
-# Correctifs de sécurité : mise à jour des paquets Alpine (CVE signalées par Trivy)
-# et suppression de curl, inutile ici (le healthcheck utilise wget)
-USER root
+# 1. Correctifs des paquets Alpine + suppression de curl (inutile, le healthcheck utilise wget)
+# 2. Adaptation de nginx pour tourner sans root : PID et fichiers temporaires dans /tmp
 # hadolint ignore=DL3017,DL3018
 RUN apk upgrade --no-cache && \
-    (apk del --no-cache curl || true)
+    (apk del --no-cache curl || true) && \
+    sed -i '/^user/d' /etc/nginx/nginx.conf && \
+    sed -i 's,^pid .*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf && \
+    sed -i '/^http {/a \    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path /tmp/proxy_temp;\n    fastcgi_temp_path /tmp/fastcgi_temp;\n    uwsgi_temp_path /tmp/uwsgi_temp;\n    scgi_temp_path /tmp/scgi_temp;' /etc/nginx/nginx.conf
 
 # Configuration nginx durcie (en-têtes de sécurité, healthcheck, métriques)
 COPY --chown=root:root --chmod=644 nginx/default.conf /etc/nginx/conf.d/default.conf
@@ -18,7 +21,7 @@ COPY --chown=root:root --chmod=644 nginx/default.conf /etc/nginx/conf.d/default.
 # Fichiers du site : propriété de root, lecture seule pour nginx
 COPY --chown=root:root app/ /usr/share/nginx/html/
 
-# Retour à l'utilisateur non privilégié
+# Exécution en utilisateur non privilégié
 USER nginx
 
 EXPOSE 8080
